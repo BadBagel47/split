@@ -4,7 +4,20 @@ Priority scale: High, Medium, Low. IDs: B = bug, F = feature, D = planning/desig
 
 ## Open
 
-(none)
+### B-014 – "−0 kr" shown for a settled person
+- Priority: Low
+- Status: Pågår 2026-12-22 (branch claude/fix-rounding-display)
+- After a debt is marked as paid, a tiny negative remainder is shown as "−0 kr" / "-SEK 0". Expected: "0 kr".
+
+### B-015 – 0.01 left on a person although everyone is settled
+- Priority: Low
+- Status: Pågår 2026-12-22 (branch claude/fix-rounding-display)
+- 100 split by three leaves the payer at +0.01 after all payments, while the page says "All settled".
+
+### B-016 – Visible toast keeps the old language after a language switch
+- Priority: Low
+- Status: Pågår 2026-12-22 (branch claude/fix-rounding-display)
+- "Marked as paid" / "Undo" stay in English when switching to Swedish while the toast is visible.
 
 ## Proposed runs
 
