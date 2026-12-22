@@ -4,18 +4,19 @@ Priority scale: High, Medium, Low. IDs: B = bug, F = feature, D = planning/desig
 
 ## Open
 
-### B-017 – A new 0.01 payment can appear after everyone has paid
-- Priority: Low
-- Status: Pågår 2026-12-22 (branch claude/fix-rounding-display)
-- Found 2026-12-22 while testing B-015 (existed before it). In about 2 % of random test lists, rounded payments leave two people at just over half a cent each way, so settle-up asks for one more payment of 0.01.
-- Proposed fix: split every expense in whole cents, so nothing is left over after the payments.
+(none)
 
 ## Proposed runs
 
-Prioritised for: small visible errors.
-- A – standard model, medium level – B-017: split in whole cents so no 0.01 payment appears after settling.
+(none)
 
 ## Done
+
+### B-017 – A new 0.01 payment can appear after everyone has paid
+- Priority: Low
+- Status: Done 2026-12-22. `toCents` splits expenses and tip in whole cents (leftover cent: largest remainder, the payer first on a tie). Lists have a `cents` flag; older lists that already had payments keep the old maths so settled lists stay settled.
+- Found 2026-12-22 while testing B-015 (existed before it). In about 2 % of random test lists, rounded payments leave two people at just over half a cent each way, so settle-up asks for one more payment of 0.01.
+- Proposed fix: split every expense in whole cents, so nothing is left over after the payments.
 
 ### B-014 – "−0 kr" shown for a settled person
 - Priority: Low

@@ -376,12 +376,14 @@ if (!T[S.lang]) S.lang = 'sv';
 if (!['auto', 'light', 'dark'].includes(S.appearance)) S.appearance = 'auto';
 const t = () => T[S.lang];
 
-function blankList(name) { return { id: uid(), name, currency: 'SEK', people: [], expenses: [], payments: [], tip: { enabled: false, mode: 'percent', value: 10, payer: null } }; }
+function blankList(name) { return { id: uid(), name, currency: 'SEK', people: [], expenses: [], payments: [], cents: true, tip: { enabled: false, mode: 'percent', value: 10, payer: null } }; }
 function normalize(l) {
   if (!l || typeof l.name !== 'string' || !Array.isArray(l.people) || !Array.isArray(l.expenses)) return null;
   l.id = l.id || uid();
   l.currency = CURRENCIES.includes(l.currency) ? l.currency : 'SEK';
   l.payments = Array.isArray(l.payments) ? l.payments.filter(p => p && typeof p.amount === 'number') : [];
+  // Whole-cent splitting. Older lists that already have payments keep the old maths, so settled lists stay settled.
+  if (l.cents !== true) l.cents = !l.payments.length;
   l.tip = l.tip || { enabled: false, mode: 'percent', value: 10, payer: null };
   l.people = l.people.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string');
   l.people.forEach((p, i) => { if (!p.color) p.color = AV[i % AV.length]; const sw = p.swish ? swishNorm(String(p.swish)) : null; if (sw) p.swish = sw; else delete p.swish; });
@@ -557,6 +559,23 @@ function expenseParts(e, known) {
   else if (mode === 'exact') ids.forEach(id => { out[id] = v[id]; });
   return out;
 }
+// Rounds parts to whole cents that add up to the total. Leftover cents go to the largest remainders; the payer first on a tie.
+function toCents(parts, total, payer) {
+  const ids = Object.keys(parts), sum = ids.reduce((s, id) => s + parts[id], 0);
+  if (!(sum > 0)) return parts;
+  // Close to the total: match it exactly. Otherwise (someone is missing from the split) keep the sum of the parts.
+  const target = Math.round((Math.abs(sum - total) <= total * 0.0001 + 0.01 ? total : sum) * 100), out = {};
+  let left = target;
+  const rem = ids.map(id => {
+    const x = parts[id] / sum * target, c = Math.floor(x + 1e-6);
+    out[id] = c; left -= c;
+    return { id, f: Math.round((x - c) * 1e5) };
+  }).sort((a, b) => b.f - a.f || (b.id === payer) - (a.id === payer));
+  for (let i = 0; i < left; i++) out[rem[i % rem.length].id]++;
+  ids.forEach(id => { out[id] /= 100; });
+  return out;
+}
+const listParts = (list, e, known) => list.cents ? toCents(expenseParts(e, known), e.amount, e.payer) : expenseParts(e, known);
 function calc(list) {
   const paid = {}, owed = {}, adj = {};
   list.people.forEach(p => { paid[p.id] = 0; owed[p.id] = 0; adj[p.id] = 0; });
@@ -564,7 +583,7 @@ function calc(list) {
   list.expenses.forEach(e => {
     sum += e.amount;
     if (paid[e.payer] !== undefined) paid[e.payer] += e.amount;
-    const parts = expenseParts(e, owed);
+    const parts = listParts(list, e, owed);
     Object.keys(parts).forEach(id => { owed[id] += parts[id]; });
   });
   let tip = 0;
@@ -572,8 +591,10 @@ function calc(list) {
   if (tp.enabled && list.people.length) {
     tip = tp.mode === 'percent' ? sum * (Number(tp.value) || 0) / 100 : (Number(tp.value) || 0);
     const payer = paid[tp.payer] !== undefined ? tp.payer : list.people[0].id;
+    if (list.cents) tip = r2(tip);
     paid[payer] += tip;
-    list.people.forEach(p => { owed[p.id] += tip / list.people.length; });
+    const parts = listParts(list, { amount: tip, payer, among: list.people.map(p => p.id) });
+    list.people.forEach(p => { owed[p.id] += parts[p.id]; });
   }
   list.payments.forEach(p => { if (adj[p.from] !== undefined) adj[p.from] += p.amount; if (adj[p.to] !== undefined) adj[p.to] -= p.amount; });
   const bal = {};
@@ -758,7 +779,7 @@ function defaults(mode) {
 function evalSplit() {
   const L = t(), list = cur(), a = num(D.amount) > 0 ? r2(num(D.amount)) : 0;
   if (D.mode === 'equal') {
-    const parts = expenseParts({ amount: a, among: D.among, split: { mode: 'equal' } });
+    const parts = listParts(list, { amount: a, payer: D.payer, among: D.among, split: { mode: 'equal' } });
     if (!D.among.length) return { ok: false, msg: L.eqNone, parts };
     return { ok: true, msg: a ? L.eqOk(D.among.length, money(a / D.among.length, list)) : '', parts, among: D.among.slice(), split: { mode: 'equal' } };
   }
@@ -767,7 +788,7 @@ function evalSplit() {
   Object.keys(v).forEach(id => { if (!(v[id] > 0)) delete v[id]; });
   D.vals = v;
   const tot = Object.values(v).reduce((s, x) => s + x, 0);
-  const parts = expenseParts({ amount: a, among: [], split: { mode: D.mode, values: v } });
+  const parts = listParts(list, { amount: a, payer: D.payer, among: [], split: { mode: D.mode, values: v } });
   const res = { parts, among: Object.keys(v), split: { mode: D.mode, values: v } };
   if (D.mode === 'percent') { const r = r2(100 - tot); return Object.assign(res, Math.abs(r) < 0.005 ? { ok: true, msg: L.pctOk } : { ok: false, msg: r > 0 ? L.pctLeft(fmtNum(r)) : L.pctOver(fmtNum(-r)) }); }
   if (D.mode === 'shares') return Object.assign(res, tot > 0 ? { ok: true, msg: L.shOk(fmtNum(tot)) } : { ok: false, msg: L.shNone });
@@ -1075,7 +1096,7 @@ document.addEventListener('click', e => {
     case 'swish': swishSheet(Number(b.dataset.i)); break;
     case 'undo-pay': { const p = list.payments.find(q => q.id === b.dataset.id); list.payments = list.payments.filter(q => q.id !== b.dataset.id); persist(); render(); if (p) toast(() => t().payUndone, () => { list.payments.push(p); persist(); render(); }); break; }
     case 'copy-amount': copyText(fmtNum(Number(b.dataset.v))).then(ok => ok && toast(() => t().copied)); break;
-    case 'payer': D.payer = b.dataset.id; $('#e-payer').innerHTML = payerChips(); break;
+    case 'payer': D.payer = b.dataset.id; $('#e-payer').innerHTML = payerChips(); updateSplitInfo(); break;
     case 'mode': {
       if (D.mode !== 'equal') { const v = readVals(); if (v) D.vals = v; }
       const m = b.dataset.mode; if (m === D.mode) break;

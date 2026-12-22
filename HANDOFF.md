@@ -20,7 +20,7 @@ Inventory: 2026-11-12 (supplemented 2026-11-13: all remote branches, git history
 - Agents push to `claude/*` branches; `.github/workflows/auto-merge.yml` (agent-rules template, added by the user 2026-11-12) merges them into `main` and triggers a Pages build. Verified working 2026-11-12.
 
 ## Current state
-- Latest work: B-014, B-015 and B-016 rounding display and toast language (2026-12-22); D-013 privacy note in Settings (2026-11-13); B-012 Done button when adding participants; B-005 link preview follows the app language and F-011 warning before sharing Swish numbers; B-010 self-hosted fonts; F-008 dates as YYYY-MM-DD; F-001 Swish in settle-up.
+- Latest work: B-017 whole-cent splitting (2026-12-22); B-014, B-015 and B-016 rounding display and toast language (2026-12-22); D-013 privacy note in Settings (2026-11-13); B-012 Done button when adding participants; B-005 link preview follows the app language and F-011 warning before sharing Swish numbers; B-010 self-hosted fonts; F-008 dates as YYYY-MM-DD; F-001 Swish in settle-up.
 - Needs a real-device check: Swish QR code and "Open Swish" on iPhone and Android (F-001); date picker arrow (B-007/F-008).
 - Next: see docs/BACKLOG.md.
 
