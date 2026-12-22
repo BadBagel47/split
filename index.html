@@ -414,11 +414,11 @@ const cur = () => S.lists.find(l => l.id === S.current);
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = v => { const s = String(v).replace(/[\s ]/g, '').replace(',', '.'); if (s === '') return NaN; const n = Number(s); return isFinite(n) ? n : NaN; };
-const r2 = x => Math.round(x * 100) / 100;
+const r2 = x => Math.round(x * 100) / 100 + 0; // + 0 turns -0 into 0
 const fmtNum = x => String(r2(x)).replace('.', S.lang === 'sv' ? ',' : '.');
 function money(v, list) {
   const d = Number.isInteger(r2(v)) ? 0 : 2;
-  try { return new Intl.NumberFormat(t().loc, { style: 'currency', currency: list.currency, minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  try { return new Intl.NumberFormat(t().loc, { style: 'currency', currency: list.currency, minimumFractionDigits: d, maximumFractionDigits: d }).format(r2(v)); }
   catch (e) { return `${v.toFixed(d)} ${list.currency}`; }
 }
 // Currency label as the current language formats it (e.g. "kr" in Swedish, "SEK" in English), matching money().
@@ -589,6 +589,10 @@ function calc(list) {
     if (db[i].v < 0.005) i++;
     if (cr[j].v < 0.005) j++;
   }
+  // Balances sum to zero before rounding, so what cannot be paired up is only rounding (e.g. 100 split by three).
+  // Leave it out of the shown balances so they match the payments. Anything larger is kept visible.
+  const rest = [...cr.map(x => ({ id: x.id, v: x.v })), ...db.map(x => ({ id: x.id, v: -x.v }))];
+  if (Math.abs(rest.reduce((s, x) => s + x.v, 0)) <= 0.005 * list.people.length + 1e-6) rest.forEach(x => { bal[x.id] = r2(r2(bal[x.id]) - x.v); });
   return { sum, tip, total: sum + tip, paid, owed, bal, tx };
 }
 
@@ -817,7 +821,7 @@ function markPaid(i) {
   if (!x) return;
   const p = { id: uid(), from: x.from, to: x.to, amount: x.v, date: todayISO(), at: Date.now() };
   list.payments.push(p); persist(); render();
-  toast(L.markedPaid, () => { list.payments = list.payments.filter(q => q.id !== p.id); persist(); render(); });
+  toast(() => t().markedPaid, () => { list.payments = list.payments.filter(q => q.id !== p.id); persist(); render(); });
 }
 
 function swishSheet(i) {
@@ -936,7 +940,7 @@ function settingsSheet() {
         const k = b.dataset.seg, v = b.dataset.v;
         form.querySelectorAll(`[data-seg="${k}"]`).forEach(x => x.setAttribute('aria-checked', x === b));
         if (k === 'appearance') { S.appearance = v; applyMode(); }
-        if (k === 'lang') { renameDefaults(T[S.lang], T[v]); S.lang = v; applyMode(); persist(); render(); settingsSheet(); return; }
+        if (k === 'lang') { renameDefaults(T[S.lang], T[v]); S.lang = v; applyMode(); persist(); render(); relabelToast(); settingsSheet(); return; }
         if (k === 'tipmode') tp.mode = v;
         persist(); render();
       });
@@ -983,7 +987,7 @@ function backupSheet() {
         const lists = Array.isArray(raw) ? raw.map(normalize) : [];
         if (!lists.length || lists.some(x => !x)) { form.querySelector('[data-err]').textContent = L.restoreBad; return; }
         lists.forEach(l => { const i = S.lists.findIndex(x => x.id === l.id); if (i >= 0) S.lists[i] = l; else S.lists.push(l); });
-        S.current = lists[0].id; persist(); closeSheet(); render(); toast(L.restored(lists.length));
+        S.current = lists[0].id; persist(); closeSheet(); render(); toast(() => t().restored(lists.length));
       });
     });
 }
@@ -1015,7 +1019,7 @@ async function shareLink(stripNumbers) {
     <div class="foot"><button type="button" class="pill" data-x="close">${esc(L.close)}</button><button type="submit" class="pill solid">${esc(L.copy)}</button></div>`,
     form => {
       form.querySelector('[data-x=close]').onclick = closeSheet;
-      form.addEventListener('submit', async () => { if (await copyText(url)) { closeSheet(); toast(L.linkCopied); } });
+      form.addEventListener('submit', async () => { if (await copyText(url)) { closeSheet(); toast(() => t().linkCopied); } });
     });
 }
 function checkImport() {
@@ -1023,25 +1027,31 @@ function checkImport() {
   if (!m) return;
   history.replaceState(null, '', location.pathname + location.search);
   const L = t();
-  let list; try { list = normalize(JSON.parse(dec(m[1]))); if (!list) throw 0; } catch (e) { toast(L.importBad); return; }
+  let list; try { list = normalize(JSON.parse(dec(m[1]))); if (!list) throw 0; } catch (e) { toast(() => t().importBad); return; }
   sheet(`<h3>${esc(L.importTitle)}</h3><p>${esc(L.importQ(list.name))}</p><div class="foot"><button type="button" class="pill" data-x="close">${esc(L.cancel)}</button><button type="submit" class="pill solid">${esc(L.importBtn)}</button></div>`,
     form => {
       form.querySelector('[data-x=close]').onclick = closeSheet;
       form.addEventListener('submit', () => {
         const i = S.lists.findIndex(x => x.id === list.id);
         if (i >= 0) S.lists[i] = list; else S.lists.push(list);
-        S.current = list.id; persist(); closeSheet(); view = 'list'; render(); toast(L.imported);
+        S.current = list.id; persist(); closeSheet(); view = 'list'; render(); toast(() => t().imported);
       });
     });
 }
 
 /* ---------- toast ---------- */
-const toastEl = $('#toast'); let toastTimer;
+// msg is a function so a visible toast can follow a language switch (relabelToast).
+const toastEl = $('#toast'); let toastTimer, toastMsg;
 function toast(msg, undo) {
-  clearTimeout(toastTimer);
-  toastEl.innerHTML = `<div class="toast${undo ? '' : ' noaction'}"><span>${esc(msg)}</span>${undo ? `<button type="button">${esc(t().undo)}</button>` : ''}</div>`;
+  clearTimeout(toastTimer); toastMsg = msg;
+  toastEl.innerHTML = `<div class="toast${undo ? '' : ' noaction'}"><span>${esc(msg())}</span>${undo ? `<button type="button">${esc(t().undo)}</button>` : ''}</div>`;
   if (undo) toastEl.querySelector('button').onclick = () => { toastEl.innerHTML = ''; undo(); };
   toastTimer = setTimeout(() => { toastEl.innerHTML = ''; }, undo ? 6000 : 2600);
+}
+function relabelToast() {
+  const s = toastEl.querySelector('span'), b = toastEl.querySelector('button');
+  if (s) s.textContent = toastMsg();
+  if (b) b.textContent = t().undo;
 }
 
 /* ---------- events ---------- */
@@ -1063,8 +1073,8 @@ document.addEventListener('click', e => {
     case 'back': case 'cancel': D = null; goBack(); break;
     case 'mark-paid': markPaid(Number(b.dataset.i)); break;
     case 'swish': swishSheet(Number(b.dataset.i)); break;
-    case 'undo-pay': { const p = list.payments.find(q => q.id === b.dataset.id); list.payments = list.payments.filter(q => q.id !== b.dataset.id); persist(); render(); if (p) toast(L.payUndone, () => { list.payments.push(p); persist(); render(); }); break; }
-    case 'copy-amount': copyText(fmtNum(Number(b.dataset.v))).then(ok => ok && toast(L.copied)); break;
+    case 'undo-pay': { const p = list.payments.find(q => q.id === b.dataset.id); list.payments = list.payments.filter(q => q.id !== b.dataset.id); persist(); render(); if (p) toast(() => t().payUndone, () => { list.payments.push(p); persist(); render(); }); break; }
+    case 'copy-amount': copyText(fmtNum(Number(b.dataset.v))).then(ok => ok && toast(() => t().copied)); break;
     case 'payer': D.payer = b.dataset.id; $('#e-payer').innerHTML = payerChips(); break;
     case 'mode': {
       if (D.mode !== 'equal') { const v = readVals(); if (v) D.vals = v; }
@@ -1077,7 +1087,7 @@ document.addEventListener('click', e => {
     case 'save-expense': saveExpense(); break;
     case 'delete-expense': {
       const idx = list.expenses.findIndex(x => x.id === D.id), ex = list.expenses[idx];
-      if (ex) { list.expenses.splice(idx, 1); persist(); D = null; goBack(); toast(L.expDeleted, () => { list.expenses.splice(idx, 0, ex); persist(); render(); }); }
+      if (ex) { list.expenses.splice(idx, 1); persist(); D = null; goBack(); toast(() => t().expDeleted, () => { list.expenses.splice(idx, 0, ex); persist(); render(); }); }
       break;
     }
   }

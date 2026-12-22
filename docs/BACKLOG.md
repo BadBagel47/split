@@ -4,26 +4,32 @@ Priority scale: High, Medium, Low. IDs: B = bug, F = feature, D = planning/desig
 
 ## Open
 
+### B-017 – A new 0.01 payment can appear after everyone has paid
+- Priority: Low
+- Found 2026-12-22 while testing B-015 (existed before it). In about 2 % of random test lists, rounded payments leave two people at just over half a cent each way, so settle-up asks for one more payment of 0.01.
+- Proposed fix: split every expense in whole cents, so nothing is left over after the payments.
+
+## Proposed runs
+
+Prioritised for: small visible errors.
+- A – standard model, medium level – B-017: split in whole cents so no 0.01 payment appears after settling.
+
+## Done
+
 ### B-014 – "−0 kr" shown for a settled person
 - Priority: Low
-- Status: Pågår 2026-12-22 (branch claude/fix-rounding-display)
+- Status: Done 2026-12-22. `r2` no longer returns -0 and `money` rounds before formatting.
 - After a debt is marked as paid, a tiny negative remainder is shown as "−0 kr" / "-SEK 0". Expected: "0 kr".
 
 ### B-015 – 0.01 left on a person although everyone is settled
 - Priority: Low
-- Status: Pågår 2026-12-22 (branch claude/fix-rounding-display)
+- Status: Done 2026-12-22. `calc` leaves the rounding remainder that no payment covers out of the shown balances; larger differences stay visible.
 - 100 split by three leaves the payer at +0.01 after all payments, while the page says "All settled".
 
 ### B-016 – Visible toast keeps the old language after a language switch
 - Priority: Low
-- Status: Pågår 2026-12-22 (branch claude/fix-rounding-display)
+- Status: Done 2026-12-22. `toast` takes a function, and `relabelToast` updates a visible toast when the language changes.
 - "Marked as paid" / "Undo" stay in English when switching to Swedish while the toast is visible.
-
-## Proposed runs
-
-(none)
-
-## Done
 
 ### D-013 – Short privacy note in the app
 - Priority: Low
