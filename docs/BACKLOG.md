@@ -6,6 +6,7 @@ Priority scale: High, Medium, Low. IDs: B = bug, F = feature, D = planning/desig
 
 ### B-017 – A new 0.01 payment can appear after everyone has paid
 - Priority: Low
+- Status: Pågår 2026-12-22 (branch claude/fix-rounding-display)
 - Found 2026-12-22 while testing B-015 (existed before it). In about 2 % of random test lists, rounded payments leave two people at just over half a cent each way, so settle-up asks for one more payment of 0.01.
 - Proposed fix: split every expense in whole cents, so nothing is left over after the payments.
 
