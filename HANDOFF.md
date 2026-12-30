@@ -20,11 +20,12 @@ Inventory: 2026-11-12 (supplemented 2026-11-13: all remote branches, git history
 - Agents push to `claude/*` branches; `.github/workflows/auto-merge.yml` (agent-rules template, added by the user 2026-11-12) merges them into `main` and triggers a Pages build. Verified working 2026-11-12.
 
 ## Current state
-- Latest work: B-017 whole-cent splitting (2026-12-22); B-014, B-015 and B-016 rounding display and toast language (2026-12-22); D-013 privacy note in Settings (2026-11-13); B-012 Done button when adding participants; B-005 link preview follows the app language and F-011 warning before sharing Swish numbers; B-010 self-hosted fonts; F-008 dates as YYYY-MM-DD; F-001 Swish in settle-up.
+- Latest work: web basics from WEB.md (2026-12-30); B-017 whole-cent splitting (2026-12-22); B-014, B-015 and B-016 rounding display and toast language (2026-12-22); D-013 privacy note in Settings (2026-11-13); B-012 Done button when adding participants; B-005 link preview follows the app language and F-011 warning before sharing Swish numbers; B-010 self-hosted fonts; F-008 dates as YYYY-MM-DD; F-001 Swish in settle-up.
 - Needs a real-device check: Swish QR code and "Open Swish" on iPhone and Android (F-001); date picker arrow (B-007/F-008).
 - Next: see docs/BACKLOG.md.
 
 ## Decisions
+- 2026-12-30: Web basics (WEB.md) approved for this repo; missing points added (pressed state and no text selection on buttons, 16 px text areas, hyphenation, keyboard Enter hints).
 - 2026-11-12: Swish numbers are included in share links and backups (F-001).
 - 2026-11-12: Desktop shows a Swish QR code to scan with the phone (F-001).
 - 2026-11-12: Dates are shown as YYYY-MM-DD in all languages, except "Today"/"Yesterday" (F-008).
@@ -32,11 +33,10 @@ Inventory: 2026-11-12 (supplemented 2026-11-13: all remote branches, git history
 - 2026-11-12: Lists with an automatic name are renamed when the language changes (B-002).
 
 ## Pending adaptation
-Adaptation plan for agent rules 1.22 (2026-12-30), awaiting the user's go-ahead:
+Adaptation plan for agent rules 1.22 (2026-12-30), approved by the user 2026-12-30 ("Kör anpassning"). Remaining items wait for manual steps by the user:
 - 1.1 ⚠️ Replace `.github/workflows/auto-merge.yml` with the 1.22 template (AR-061: runs wait their turn, each run merges exactly its own commit, [wip] skipped, all agent prefixes). Manual step: agents may not write workflow files. Template not yet tried on GitHub; check the first run and restore the old file from git history if it fails.
 - 1.2 Add `.github/workflows/archive-branches.yml` from agent-rules so merged work branches can be removed (agents cannot delete remote branches here). Manual step.
 - 2.1 Turn on CodeQL default setup (public repo). Manual step.
-- 3.1 Web basics (WEB.md) still missing: pressed state on buttons, no text selection on long press of buttons, at least 16 px text in the backup/share text areas (iPhone zoom), hyphenation of long words, `enterkeyhint` on fields. Product change, needs go-ahead.
 
 ## Environment and one-time actions
 - 2026-11-13: Agents cannot push to `main` directly or create workflow files; they push to `claude/*` and rely on auto-merge.

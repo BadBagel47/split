@@ -43,7 +43,9 @@ html.fl .app, html.fl #cta { visibility: hidden; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .12s ease-out; }
+button:active:not(:disabled) { transform: scale(.97); }
+p, h1, h2, h3, .exp b, .txcard p { hyphens: auto; -webkit-hyphens: auto; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -193,7 +195,7 @@ a.pill { color: var(--ink); display: inline-flex; align-items: center; justify-c
 .sheet p { margin: 0; color: var(--muted); }
 .sheet .foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .sheet .foot .grow { margin-right: auto; }
-.sheet textarea { width: 100%; min-height: 150px; border: 1px solid var(--input-line); border-radius: 16px; background: var(--card); padding: 12px 14px; font-size: 13px; font-family: ui-monospace, Menlo, monospace; resize: vertical; }
+.sheet textarea { width: 100%; min-height: 150px; border: 1px solid var(--input-line); border-radius: 16px; background: var(--card); padding: 12px 14px; font-size: 16px; font-family: ui-monospace, Menlo, monospace; resize: vertical; }
 .group2 { background: var(--card); border: 1px solid var(--card-line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .group2 h4 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted2); }
 .pill.danger { color: var(--neg); border-color: var(--neg); background: transparent; }
@@ -735,12 +737,12 @@ function renderExpense() {
     <div class="ehead"><button class="textbtn l" data-a="cancel">${esc(L.cancel)}</button><strong>${esc(D.id ? L.editExpense : L.newExpense)}</strong>
       ${D.id ? `<button class="textbtn danger r" data-a="delete-expense">${esc(L.del)}</button>` : '<span></span>'}</div>
     <div class="amountbox"><label for="e-amount">${esc(L.amount)}</label>
-      <div class="amountline"><input id="e-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(D.amount)}"><span>${esc(curSym(list.currency))}</span></div></div>
-    <div class="field"><label for="e-desc">${esc(L.what)}</label><input id="e-desc" class="input" maxlength="80" autocomplete="off" placeholder="${esc(L.whatPh)}" value="${esc(D.desc)}"></div>
+      <div class="amountline"><input id="e-amount" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" value="${esc(D.amount)}"><span>${esc(curSym(list.currency))}</span></div></div>
+    <div class="field"><label for="e-desc">${esc(L.what)}</label><input id="e-desc" class="input" enterkeyhint="done" maxlength="80" autocomplete="off" placeholder="${esc(L.whatPh)}" value="${esc(D.desc)}"></div>
     <div class="field"><span class="lbl" id="l-payer">${esc(L.whoPaid)}</span><div class="wrap" role="radiogroup" aria-labelledby="l-payer" id="e-payer">${payerChips()}</div></div>
     <div class="field"><span class="lbl" id="l-mode">${esc(L.howSplit)}</span><div id="e-split">${splitBlock()}</div></div>
     <details class="more"${D.category || D.date !== todayISO() ? ' open' : ''}><summary>${esc(L.dateCat)}${ICON.chev}</summary><div class="inner">
-      <div class="field"><label for="e-date">${esc(L.date)}</label><div class="datewrap"><input id="e-date" class="input" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="${esc(L.datePh)}" value="${esc(D.dateText != null ? D.dateText : D.date)}"><input id="e-date-pick" type="date" tabindex="-1" aria-hidden="true" value="${esc(D.date)}"></div></div>
+      <div class="field"><label for="e-date">${esc(L.date)}</label><div class="datewrap"><input id="e-date" class="input" enterkeyhint="done" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="${esc(L.datePh)}" value="${esc(D.dateText != null ? D.dateText : D.date)}"><input id="e-date-pick" type="date" tabindex="-1" aria-hidden="true" value="${esc(D.date)}"></div></div>
       <div class="field"><label for="e-cat">${esc(L.category)}</label><select id="e-cat" class="input"><option value="">${esc(L.none)}</option>${CATS.map(k => `<option value="${k}"${k === D.category ? ' selected' : ''}>${esc(L.cats[k])}</option>`).join('')}</select></div>
     </div></details>
     <p class="err" id="e-err" role="alert">${esc(D.err || '')}</p>`;
@@ -884,8 +886,8 @@ function personSheet(p, more) {
   const L = t(), list = cur(), c = calc(list);
   sheet(`<h3>${esc(p ? L.person : L.addPerson)}</h3>
     ${p ? `<p>${esc(L.personPaid(money(c.paid[p.id], list), money(c.owed[p.id], list)))}</p>` : ''}
-    <div class="field"><label for="s-name">${esc(L.name)}</label><input id="s-name" class="input" maxlength="40" autocomplete="off" value="${p ? esc(p.name) : ''}"></div>
-    <div class="field"><label for="s-swish">${esc(L.swishNum)}</label><input id="s-swish" class="input" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="070-123 45 67" aria-describedby="s-swish-hint" value="${p && p.swish ? esc(swishShow(p.swish)) : ''}"><small id="s-swish-hint" class="hintline">${esc(L.swishHint)}</small></div>
+    <div class="field"><label for="s-name">${esc(L.name)}</label><input id="s-name" class="input" enterkeyhint="done" maxlength="40" autocomplete="off" value="${p ? esc(p.name) : ''}"></div>
+    <div class="field"><label for="s-swish">${esc(L.swishNum)}</label><input id="s-swish" class="input" enterkeyhint="done" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="070-123 45 67" aria-describedby="s-swish-hint" value="${p && p.swish ? esc(swishShow(p.swish)) : ''}"><small id="s-swish-hint" class="hintline">${esc(L.swishHint)}</small></div>
     <p class="err" data-err role="alert"></p>
     <div class="foot">${p ? `<button type="button" class="pill danger grow" data-x="remove">${esc(L.remove)}</button>` : ''}<button type="button" class="pill" data-x="close">${esc(more ? L.done : L.cancel)}</button><button type="submit" class="pill solid">${esc(p ? L.save : L.add.replace('+ ', ''))}</button></div>`,
     form => {
@@ -928,7 +930,7 @@ function personSheet(p, more) {
 
 function renameSheet() {
   const L = t(), list = cur();
-  sheet(`<h3>${esc(L.renameList)}</h3><div class="field"><label for="s-lname">${esc(L.listName)}</label><input id="s-lname" class="input" maxlength="50" value="${esc(list.name)}"></div>
+  sheet(`<h3>${esc(L.renameList)}</h3><div class="field"><label for="s-lname">${esc(L.listName)}</label><input id="s-lname" class="input" enterkeyhint="done" maxlength="50" value="${esc(list.name)}"></div>
     <p class="err" data-err role="alert"></p><div class="foot"><button type="button" class="pill" data-x="close">${esc(L.cancel)}</button><button type="submit" class="pill solid">${esc(L.save)}</button></div>`,
     form => {
       form.querySelector('[data-x=close]').onclick = closeSheet;
