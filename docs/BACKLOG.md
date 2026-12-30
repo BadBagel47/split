@@ -4,7 +4,10 @@ Priority scale: High, Medium, Low. IDs: B = bug, F = feature, D = planning/desig
 
 ## Open
 
-(none)
+### B-018 – Stray test screenshots in the repo root
+- Priority: Low
+- Status: Agentens förslag (2026-12-30).
+- Four test screenshots (`settle-*.png`, `sheet-*.png`) were committed by mistake on 2026-11-12 and are served on the public site. Proposed fix: remove them (they stay in git history).
 
 ## Proposed runs
 
