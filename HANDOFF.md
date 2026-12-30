@@ -1,6 +1,6 @@
 # HANDOFF
 
-Rules version: 1.6
+Rules version: 1.22
 Inventory: 2026-11-12 (supplemented 2026-11-13: all remote branches, git history for sensitive data, laws and regulations)
 
 ## Project
@@ -32,12 +32,21 @@ Inventory: 2026-11-12 (supplemented 2026-11-13: all remote branches, git history
 - 2026-11-12: Lists with an automatic name are renamed when the language changes (B-002).
 
 ## Pending adaptation
-- 2026-12-22: Agent rules 1.18 were read, but the repo is still adapted to 1.6. Remaining: adaptation plan per SETUP.md (WEB.md basics, security settings check, updated auto-merge template).
+Adaptation plan for agent rules 1.22 (2026-12-30), awaiting the user's go-ahead:
+- 1.1 ⚠️ Replace `.github/workflows/auto-merge.yml` with the 1.22 template (AR-061: runs wait their turn, each run merges exactly its own commit, [wip] skipped, all agent prefixes). Manual step: agents may not write workflow files. Template not yet tried on GitHub; check the first run and restore the old file from git history if it fails.
+- 1.2 Add `.github/workflows/archive-branches.yml` from agent-rules so merged work branches can be removed (agents cannot delete remote branches here). Manual step.
+- 2.1 Turn on CodeQL default setup (public repo). Manual step.
+- 3.1 Web basics (WEB.md) still missing: pressed state on buttons, no text selection on long press of buttons, at least 16 px text in the backup/share text areas (iPhone zoom), hyphenation of long words, `enterkeyhint` on fields. Product change, needs go-ahead.
 
 ## Environment and one-time actions
 - 2026-11-13: Agents cannot push to `main` directly or create workflow files; they push to `claude/*` and rely on auto-merge.
 - 2026-11-13: Swish developer documentation (developer.swish.nu, developer.getswish.se) is not reachable from the agent environment.
+- 2026-12-30: Agents cannot delete remote branches (push --delete refused) and cannot read code-scanning or secret-scanning alerts through the proxy; Dependabot alerts are readable (0 open).
 - One-time action done: auto-merge workflow (2026-11-12).
+- Security settings checked 2026-12-30: Dependabot security updates, secret scanning and push protection on; CodeQL default setup off (plan item 2.1).
+- Pointer file `CLAUDE.md` (only `@AGENTS.md`) added 2026-12-30 for Claude Code.
+- Go-ahead reminder: in the user's personal preferences in Claude; no repo file needed.
+- Old work branch `claude/fix-rounding-display` is fully merged but could not be deleted (plan item 1.2).
 
 ## Laws and regulations (brief review 2026-11-13)
 - Local storage (`localStorage`) is only used for the service the user asks for; this is normally exempt from consent under the Swedish Electronic Communications Act (LEK 9:28). Not legal advice.
@@ -50,6 +59,7 @@ Inventory: 2026-11-12 (supplemented 2026-11-13: all remote branches, git history
 
 ## Documentation map
 - `README.md` – user-facing description (Swedish).
+- `CLAUDE.md` – pointer to AGENTS.md for Claude Code (no rules).
 - `docs/BACKLOG.md` – features, bugs, proposed runs and done items.
 - `shots/` – design screenshots of v2.
 - `fonts/OFL-*.txt` – font licences.
